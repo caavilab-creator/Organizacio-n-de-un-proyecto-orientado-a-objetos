@@ -1,116 +1,156 @@
 import os
 import subprocess
 
-def mostrar_codigo(ruta_script):
-    # Asegúrate de que la ruta al script es absoluta
-    ruta_script_absoluta = os.path.abspath(ruta_script)
+def leer_script(ruta):
+    ruta_completa = os.path.abspath(ruta)
+
     try:
-        with open(ruta_script_absoluta, 'r') as archivo:
-            codigo = archivo.read()
-            print(f"\n--- Código de {ruta_script} ---\n")
-            print(codigo)
-            return codigo
+        archivo = open(ruta_completa, "r", encoding="utf-8")
+        contenido = archivo.read()
+        archivo.close()
+
+        print("\n========================================")
+        print("Mostrando contenido del script:")
+        print("========================================\n")
+        print(contenido)
+
+        return contenido
+
     except FileNotFoundError:
-        print("El archivo no se encontró.")
-        return None
-    except Exception as e:
-        print(f"Ocurrió un error al leer el archivo: {e}")
+        print("Error: No se pudo encontrar el archivo seleccionado.")
         return None
 
-def ejecutar_codigo(ruta_script):
+    except Exception as error:
+        print("Error al intentar abrir el archivo:", error)
+        return None
+
+
+def ejecutar_script(ruta):
     try:
-        if os.name == 'nt':  # Windows
-            subprocess.Popen(['cmd', '/k', 'python', ruta_script])
-        else:  # Unix-based systems
-            subprocess.Popen(['xterm', '-hold', '-e', 'python3', ruta_script])
-    except Exception as e:
-        print(f"Ocurrió un error al ejecutar el código: {e}")
+        if os.name == "nt":
+            subprocess.Popen(["cmd", "/k", "python", ruta])
+        else:
+            subprocess.Popen(["xterm", "-hold", "-e", "python3", ruta])
 
-def mostrar_menu():
-    # Define la ruta base donde se encuentra el dashboard.py
-    ruta_base = os.path.dirname(__file__)
+    except Exception as error:
+        print("No se pudo ejecutar el script:", error)
+
+
+def menu_principal():
+    print("\n========================================")
+    print("      DASHBOARD - CARLOS AVILA")
+    print("   Programación Orientada a Objetos")
+    print("========================================")
+
+    directorio_base = os.path.dirname(__file__)
 
     unidades = {
-        '1': 'Unidad 1',
-        '2': 'Unidad 2'
+        "1": "Unidad 1",
+        "2": "Unidad 2"
     }
 
     while True:
-        print("\nMenu Principal - Dashboard")
-        # Imprime las opciones del menú principal
-        for key in unidades:
-            print(f"{key} - {unidades[key]}")
+        print("\nSeleccione una opción:")
+        for clave in unidades:
+            print(f"{clave} - {unidades[clave]}")
+
         print("0 - Salir")
 
-        eleccion_unidad = input("Elige una unidad o '0' para salir: ")
-        if eleccion_unidad == '0':
-            print("Saliendo del programa.")
-            break
-        elif eleccion_unidad in unidades:
-            mostrar_sub_menu(os.path.join(ruta_base, unidades[eleccion_unidad]))
-        else:
-            print("Opción no válida. Por favor, intenta de nuevo.")
+        opcion = input("Ingrese la unidad: ")
 
-def mostrar_sub_menu(ruta_unidad):
-    sub_carpetas = [f.name for f in os.scandir(ruta_unidad) if f.is_dir()]
+        if opcion == "0":
+            print("Cerrando dashboard...")
+            break
+
+        elif opcion in unidades:
+            ruta = os.path.join(directorio_base, unidades[opcion])
+            menu_unidad(ruta)
+
+        else:
+            print("Opción incorrecta, intente nuevamente.")
+
+
+def menu_unidad(ruta_unidad):
+    carpetas = []
+
+    for elemento in os.scandir(ruta_unidad):
+        if elemento.is_dir():
+            carpetas.append(elemento.name)
 
     while True:
-        print("\nSubmenú - Selecciona una subcarpeta")
-        # Imprime las subcarpetas
-        for i, carpeta in enumerate(sub_carpetas, start=1):
-            print(f"{i} - {carpeta}")
-        print("0 - Regresar al menú principal")
+        print("\n---- Seleccione una carpeta ----")
 
-        eleccion_carpeta = input("Elige una subcarpeta o '0' para regresar: ")
-        if eleccion_carpeta == '0':
-            break
-        else:
-            try:
-                eleccion_carpeta = int(eleccion_carpeta) - 1
-                if 0 <= eleccion_carpeta < len(sub_carpetas):
-                    mostrar_scripts(os.path.join(ruta_unidad, sub_carpetas[eleccion_carpeta]))
-                else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
+        for i in range(len(carpetas)):
+            print(f"{i + 1} - {carpetas[i]}")
 
-def mostrar_scripts(ruta_sub_carpeta):
-    scripts = [f.name for f in os.scandir(ruta_sub_carpeta) if f.is_file() and f.name.endswith('.py')]
+        print("0 - Volver al menú principal")
+
+        eleccion = input("Seleccione una carpeta: ")
+
+        if eleccion == "0":
+            return
+
+        try:
+            indice = int(eleccion) - 1
+
+            if indice >= 0 and indice < len(carpetas):
+                ruta = os.path.join(ruta_unidad, carpetas[indice])
+                menu_scripts(ruta)
+            else:
+                print("Selección inválida.")
+
+        except ValueError:
+            print("Debe ingresar un número válido.")
+
+
+def menu_scripts(ruta):
+    archivos = []
+
+    for elemento in os.scandir(ruta):
+        if elemento.is_file() and elemento.name.endswith(".py"):
+            archivos.append(elemento.name)
 
     while True:
-        print("\nScripts - Selecciona un script para ver y ejecutar")
-        # Imprime los scripts
-        for i, script in enumerate(scripts, start=1):
-            print(f"{i} - {script}")
-        print("0 - Regresar al submenú anterior")
-        print("9 - Regresar al menú principal")
+        print("\n---- Scripts disponibles ----")
 
-        eleccion_script = input("Elige un script, '0' para regresar o '9' para ir al menú principal: ")
-        if eleccion_script == '0':
-            break
-        elif eleccion_script == '9':
-            return  # Regresar al menú principal
-        else:
-            try:
-                eleccion_script = int(eleccion_script) - 1
-                if 0 <= eleccion_script < len(scripts):
-                    ruta_script = os.path.join(ruta_sub_carpeta, scripts[eleccion_script])
-                    codigo = mostrar_codigo(ruta_script)
-                    if codigo:
-                        ejecutar = input("¿Desea ejecutar el script? (1: Sí, 0: No): ")
-                        if ejecutar == '1':
-                            ejecutar_codigo(ruta_script)
-                        elif ejecutar == '0':
-                            print("No se ejecutó el script.")
-                        else:
-                            print("Opción no válida. Regresando al menú de scripts.")
-                        input("\nPresiona Enter para volver al menú de scripts.")
-                else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
+        for i in range(len(archivos)):
+            print(f"{i + 1} - {archivos[i]}")
 
-# Ejecutar el dashboard
+        print("0 - Regresar")
+        print("9 - Menú principal")
+
+        opcion = input("Seleccione un script: ")
+
+        if opcion == "0":
+            return
+
+        if opcion == "9":
+            return
+
+        try:
+            indice = int(opcion) - 1
+
+            if indice >= 0 and indice < len(archivos):
+                ruta_script = os.path.join(ruta, archivos[indice])
+
+                contenido = leer_script(ruta_script)
+
+                if contenido:
+                    ejecutar = input("\n¿Desea ejecutar este script? (s/n): ")
+
+                    if ejecutar.lower() == "s":
+                        ejecutar_script(ruta_script)
+                    else:
+                        print("Ejecución cancelada.")
+
+                input("\nPresione ENTER para continuar...")
+
+            else:
+                print("Opción fuera de rango.")
+
+        except ValueError:
+            print("Entrada inválida.")
+
+
 if __name__ == "__main__":
-    mostrar_menu()
-
+    menu_principal()
